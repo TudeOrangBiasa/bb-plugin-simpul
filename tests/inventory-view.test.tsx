@@ -31,8 +31,8 @@ test("plain list filters by harness and offers re-authentication", async () => {
       {
         id: "1",
         name: "docs",
-        harness: "Codex",
-        source: "/home/test/.codex/config.toml",
+        harness: "OpenCode",
+        source: "/home/test/.config/opencode/opencode.json",
         scope: "user",
         project: null,
         transport: "http",
@@ -41,8 +41,8 @@ test("plain list filters by harness and offers re-authentication", async () => {
       {
         id: "2",
         name: "design",
-        harness: "Cursor",
-        source: "/home/test/.cursor/mcp.json",
+        harness: "OMP",
+        source: "/home/test/.omp/agent/mcp.json",
         scope: "user",
         project: null,
         transport: "stdio",
@@ -51,8 +51,8 @@ test("plain list filters by harness and offers re-authentication", async () => {
     ],
     sources: [
       {
-        harness: "Gemini CLI",
-        path: "/home/test/.gemini/settings.json",
+        harness: "Antigravity CLI",
+        path: "/home/test/.gemini/config/mcp_config.json",
         project: null,
         scope: "user",
         status: "error",
@@ -119,7 +119,7 @@ test("plain list filters by harness and offers re-authentication", async () => {
     fireEvent.click(row.getByRole("button", { name: "Reconnect" }));
     await waitFor(() => assert.ok(row.getByText("Sample sign-in ready")));
     assert.ok(!view.queryByRole("link", { name: /Open sign-in/ }));
-    fireEvent.click(view.getByRole("button", { name: /^Codex/ }));
+    fireEvent.click(view.getByRole("button", { name: /^OpenCode/ }));
     assert.equal(servers().getAllByRole("listitem").length, 1);
     fireEvent.click(view.getByRole("button", { name: /^All / }));
     assert.equal(servers().getAllByRole("listitem").length, 2);

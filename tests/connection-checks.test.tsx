@@ -13,7 +13,7 @@ test("checks all servers in a harness context with one call and caches page read
     servers: Array.from({ length: 21 }, (_, i) => ({
       id: String(i),
       name: String(i),
-      harness: i < 10 ? "Claude Code" : "Codex",
+      harness: i < 10 ? "OpenCode" : "OMP",
       source: "/tmp/config",
       scope: "user",
       project: null,
@@ -70,7 +70,7 @@ test("starts every context together and publishes results before slow contexts f
     servers: Array.from({ length: 4 }, (_, i) => ({
       id: String(i),
       name: "docs",
-      harness: "Claude Code",
+      harness: "OpenCode",
       source: "/tmp/config",
       scope: "project",
       project: `/project/${i}`,
