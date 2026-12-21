@@ -24,7 +24,7 @@ export default function plugin(bb: BbPluginApi) {
       config.hostId.trim() || (await bb.sdk.system.config()).primaryHostId;
     if (!hostId)
       throw new Error(
-        "No primary host is available. Set Host ID in MCP Manager settings to an enrolled host.",
+        "No primary host is available. Set Host ID in Simpul settings to an enrolled host.",
       );
     const projects = config.projectPaths
       .split("\n")
@@ -121,7 +121,7 @@ export default function plugin(bb: BbPluginApi) {
   });
   bb.cli.register(
     defineCli({
-      name: "mcp-manager",
+      name: "simpul",
       summary: "Inspect MCP configurations across harnesses",
       commands: {
         list: cliCommand({
@@ -135,6 +135,26 @@ export default function plugin(bb: BbPluginApi) {
             );
             const errors = result.sources.filter((s) => s.status === "error");
             lines.push(...errors.map((s) => `Warning: ${s.path}: ${s.issue}`));
+            const globalSlugs = new Set(
+              result.gateway.map((g) => g.slug.toLocaleLowerCase()),
+            );
+            lines.push(
+              result.gatewayOk
+                ? `BB Global (${result.gateway.length}): ${result.gateway.map((g) => `${g.slug}${g.enabled ? "" : " [off]"}`).join(", ") || "none"}`
+                : "BB Global: unreachable",
+            );
+            for (const s of result.servers) {
+              if (
+                s.state === "configured" &&
+                s.transport !== "stdio" &&
+                s.transport !== "unknown" &&
+                !globalSlugs.has(s.name.toLocaleLowerCase())
+              ) {
+                lines.push(
+                  `Drift: ${s.harness} remote "${s.name}" is not in BB Global`,
+                );
+              }
+            }
             if (result.truncated) lines.push("Results limited to 250 servers.");
             return {
               exitCode: 0,

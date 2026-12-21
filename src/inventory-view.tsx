@@ -273,6 +273,16 @@ export function InventoryView({
   );
   const issues =
     inventory?.sources.filter((source) => source.status === "error") ?? [];
+  const gateway = inventory?.gateway ?? [];
+  const gatewaySlugs = new Set(gateway.map((g) => g.slug.toLocaleLowerCase()));
+  const drift = entries.filter(
+    (entry) =>
+      entry.state === "configured" &&
+      (entry.transport === "http" ||
+        entry.transport === "sse" ||
+        entry.transport === "ws") &&
+      !gatewaySlugs.has(entry.name.toLocaleLowerCase()),
+  );
   return (
     <div className="mcp-simple">
       <main>
@@ -352,6 +362,24 @@ export function InventoryView({
           </div>
         </div>
         {error && <p role="alert">{error}</p>}
+        {inventory &&
+          (inventory.gatewayOk ? (
+            <p className="mcp-note" role="status">
+              BB Global ({gateway.length}):{" "}
+              {gateway.length
+                ? gateway
+                    .map((g) => `${g.slug}${g.enabled ? "" : " [off]"}`)
+                    .join(", ")
+                : "none"}
+              {drift.length
+                ? ` — Drift: ${drift.map((d) => `${d.harness} ${d.name}`).join(", ")} not in BB Global`
+                : " — no drift"}
+            </p>
+          ) : (
+            <p className="mcp-note" role="status">
+              BB Global: unreachable
+            </p>
+          ))}
         <section aria-label="MCP servers" aria-busy={pending}>
           {!inventory ? (
             <p className="mcp-empty">

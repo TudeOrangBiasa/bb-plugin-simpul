@@ -18,11 +18,20 @@ export interface Server {
   transport: "stdio" | "http" | "sse" | "ws" | "unknown";
   state: "configured" | "disabled" | "invalid";
 }
+export interface GatewayConnection {
+  slug: string;
+  name: string;
+  enabled: boolean;
+  urlHost: string;
+}
 export interface Inventory {
   scannedAt: string;
   servers: Server[];
   sources: Source[];
   truncated: boolean;
+  /** BB gateway global (source of truth). Empty when unreachable. */
+  gateway: GatewayConnection[];
+  gatewayOk: boolean;
 }
 export function mergeConnections(servers: Server[]): Server[][] {
   const groups = new Map<string, Server[]>();

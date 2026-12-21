@@ -5,6 +5,17 @@ const scope = z.enum(["user", "project"]);
 export const inventorySchema = z.object({
   scannedAt: z.string(),
   truncated: z.boolean(),
+  gateway: z
+    .array(
+      z.object({
+        slug: z.string(),
+        name: z.string(),
+        enabled: z.boolean(),
+        urlHost: z.string(),
+      }),
+    )
+    .default([]),
+  gatewayOk: z.boolean().default(false),
   servers: z.array(
     z.object({
       id: z.string(),

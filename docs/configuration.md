@@ -1,30 +1,72 @@
 # Configuration and status
 
-## Status
-
-Checks run at plugin startup and when you click Refresh. Opening the page uses cached results.
-
-Claude Code reports connection status. Codex reports whether credentials are saved, which does not prove the server is reachable. Pi reports live status by connecting to every enabled server. Live status for the other harnesses must be checked in the harness itself. Counts show configured connections, including disabled ones.
-
-Reconnect support depends on the harness and server. The harness CLI must be on the host’s PATH; Linux browser sign-in also needs util-linux `script`. If a browser flow is unavailable, the row shows instructions.
-
 ## Configuration files
 
-| Harness     | User                                           | Project                     |
-| ----------- | ---------------------------------------------- | --------------------------- |
-| Claude Code | `~/.claude.json`, including project entries    | `.mcp.json`                 |
-| Codex       | `~/.codex/config.toml`                         | `.codex/config.toml`        |
-| Gemini CLI  | `~/.gemini/settings.json`                      | `.gemini/settings.json`     |
-| OpenCode    | `~/.config/opencode/opencode.json` or `.jsonc` | `opencode.json` or `.jsonc` |
-| Cursor      | `~/.cursor/mcp.json`                           | `.cursor/mcp.json`          |
-| Pi          | `~/.pi/agent/mcp.json`                         | `.pi/mcp.json`              |
+| Harness | User | Project |
+| --- | --- | --- |
+| OMP | `~/.omp/agent/mcp.json` | `.mcp.json`, `mcp.json` |
+| OpenCode | `~/.config/opencode/opencode.json` or `.jsonc` | `opencode.json`, `opencode.jsonc` |
+| Antigravity CLI | `~/.gemini/config/mcp_config.json` | `.gemini/config/mcp_config.json` |
 
-The plugin respects `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `XDG_CONFIG_HOME`, and an absolute `OPENCODE_CONFIG` path from the BB host worker’s environment.
+OpenCode also honours an absolute `OPENCODE_CONFIG` path from the host worker's
+environment. Projects are only scanned when listed in the `projectPaths`
+setting (up to 20 absolute folders, one per line). Refresh after changing
+settings.
 
-Only these files and explicitly listed project folders are scanned. Plugin-bundled servers, cloud connectors, managed settings, and runtime overrides are not included. Scans are limited to 20 project folders, 1 MiB per file, and 250 entries.
+Only those named files are scanned. Plugin-bundled servers, cloud connectors,
+managed settings, runtime overrides, and parent-directory inheritance are
+outside this version's coverage. Limits are 1 MiB per file and 250 entries.
 
-Commands, URLs, headers, and credentials are not included in inventory output. Status checks and sign-in run the native harness CLI, which may launch MCP processes or save credentials. Deleting a connection does not revoke credentials; for Pi, `pi mcp logout <server>` deletes stored OAuth tokens. JSON edits preserve comments; editing Codex TOML may change formatting and remove comments.
+## What is shown
 
-Pi loads project configuration only in trusted projects. An untrusted project's `.pi/mcp.json` is still listed and scanned, but `pi` does not report or connect those servers until the project is trusted. Pi override entries, which only set `enabled`, `exposure`, or `toolExposure` for a user-level server, appear as configurations on the merged row.
+Inventory entries carry: id, server name, harness, source path, project (or
+null), scope (`user` or `project`), transport (`stdio`, `http`, `sse`, `ws`, or
+`unknown`), and state (`configured`, `disabled`, or `invalid`). Commands,
+arguments, URLs, headers, environment values, and credentials are never
+included in inventory output.
+
+The BB Global summary comes from `bb mcp-gateway list --json`. Only the slug,
+display name, enabled flag, and URL hostname are retained. A configured remote
+connection whose name is absent from the gateway list appears as drift.
+
+## Status checks
+
+Checks run in the background at plugin startup and on Refresh. Opening the
+panel reads the cached snapshot and polls pending checks without launching new
+probes.
+
+- **stdio**: launches the configured command on the host and sends an MCP
+  `initialize` request. A JSON response with id 1 marks the server connected.
+  Missing CLIs report unknown status; timeouts and failures report not
+  connected.
+- **HTTP**: sends an MCP `initialize` POST with an 8-second timeout. `401` or
+  `403` reports sign-in required; a matching JSON or SSE `data:` response marks
+  it connected.
+- **SSE**: reports manual status.
+- **Disabled or incomplete entries**: report unknown/disabled without probing.
+
+Counts show unique names per harness, including disabled entries.
+
+## Reconnect
+
+Browser sign-in uses the harness CLI on the host:
+
+| Harness | Command |
+| --- | --- |
+| OMP | `omp mcp login -- <name>` |
+| OpenCode | `opencode mcp auth -- <name>` |
+| Antigravity CLI | `agy mcp login -- <name>` |
+
+Local stdio entries are not reconnected here; manage their credentials in the
+harness. The CLI must be on the host's `PATH`. On Linux the job sets
+`BROWSER=xdg-open`, on macOS `BROWSER=open`. Jobs time out after five minutes
+and at most three wait for sign-in at once.
+
+## Removal
+
+Removal requires confirmation in the UI, writes a private backup beside the
+configuration file, and deletes only the selected declaration. It does not
+revoke OAuth tokens. JSONC edits preserve comments. The removal code validates
+that the target still matches before writing.
 
 See [icon sources](../assets/ICON-SOURCES.md) for logo attribution.

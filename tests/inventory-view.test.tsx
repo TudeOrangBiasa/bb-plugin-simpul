@@ -27,6 +27,8 @@ test("plain list filters by harness and offers re-authentication", async () => {
   const data: Inventory = {
     scannedAt: "2026-09-23T00:00:00Z",
     truncated: false,
+      gateway: [],
+      gatewayOk: false,
     servers: [
       {
         id: "1",

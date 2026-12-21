@@ -10,6 +10,8 @@ test("checks all servers in a harness context with one call and caches page read
     scannedAt: "test",
     sources: [],
     truncated: false,
+      gateway: [],
+      gatewayOk: false,
     servers: Array.from({ length: 21 }, (_, i) => ({
       id: String(i),
       name: String(i),
@@ -67,6 +69,8 @@ test("starts every context together and publishes results before slow contexts f
     scannedAt: "test",
     sources: [],
     truncated: false,
+      gateway: [],
+      gatewayOk: false,
     servers: Array.from({ length: 4 }, (_, i) => ({
       id: String(i),
       name: "docs",

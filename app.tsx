@@ -69,7 +69,7 @@ function InventoryPage() {
 export default definePluginApp((app) => {
   app.slots.navPanel({
     id: "inventory",
-    title: "MCP inventory",
+    title: "Simpul",
     icon: "Plug",
     path: "inventory",
     component: InventoryPage,

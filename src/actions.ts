@@ -58,7 +58,7 @@ const INIT_MESSAGE = {
   params: {
     protocolVersion: "2024-11-05",
     capabilities: {},
-    clientInfo: { name: "bb-mcp-manager", version: "0" },
+    clientInfo: { name: "bb-plugin-simpul", version: "0" },
   },
 };
 const INIT_LINE = JSON.stringify(INIT_MESSAGE) + "\n";

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { execFile } from "node:child_process";
 import { constants } from "node:fs";
 import { open } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -8,7 +9,13 @@ import {
   type ParseError,
 } from "jsonc-parser/lib/esm/main.js";
 
-import type { Harness, Source, Server, Inventory } from "./model";
+import type {
+  GatewayConnection,
+  Harness,
+  Source,
+  Server,
+  Inventory,
+} from "./model";
 type RecordValue = Record<string, unknown>;
 function record(value: unknown): RecordValue | null {
   return value !== null && typeof value === "object" && !Array.isArray(value)
@@ -107,12 +114,81 @@ export function extractServers(value: unknown, source: Source): Server[] {
   return result;
 }
 
+function defaultGatewayReader(): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    execFile(
+      "bb",
+      ["mcp-gateway", "list", "--json"],
+      { timeout: 10000, maxBuffer: 1024 * 1024 },
+      (error, stdout) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+        try {
+          resolve(JSON.parse(stdout));
+        } catch (parseError) {
+          reject(parseError);
+        }
+      },
+    );
+  });
+}
+
+function extractGateway(value: unknown): GatewayConnection[] {
+  const root =
+    value !== null && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : null;
+  const list = root?.connections;
+  if (!Array.isArray(list)) return [];
+  const out: GatewayConnection[] = [];
+  for (const raw of list) {
+    if (raw === null || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const entry = raw as Record<string, unknown>;
+    if (typeof entry.slug !== "string" || typeof entry.name !== "string")
+      continue;
+    let urlHost = "";
+    try {
+      if (typeof entry.url === "string") urlHost = new URL(entry.url).hostname;
+    } catch {
+      urlHost = "";
+    }
+    out.push({
+      slug: entry.slug.slice(0, 64),
+      name: entry.name.slice(0, 160),
+      enabled: entry.enabled !== false,
+      urlHost: urlHost.slice(0, 256),
+    });
+    if (out.length >= MAX_SERVERS) break;
+  }
+  return out;
+}
+
+async function collectGateway(
+  override: false | ((() => Promise<unknown>) | undefined),
+): Promise<{ gateway: GatewayConnection[]; gatewayOk: boolean }> {
+  if (override === false) return { gateway: [], gatewayOk: false };
+  try {
+    const raw = await (override ?? defaultGatewayReader)();
+    return { gateway: extractGateway(raw), gatewayOk: true };
+  } catch {
+    return { gateway: [], gatewayOk: false };
+  }
+}
+
 export async function scanInventory(
   options: {
     home?: string;
     projects?: string[];
     env?: NodeJS.ProcessEnv;
     signal?: AbortSignal;
+    /**
+     * Override the BB gateway reader (tests). `false` skips the gateway.
+     * Default runs `bb mcp-gateway list --json` with a 10s timeout.
+     * Only slug/name/enabled/hostname cross the boundary, never header values.
+     */
+    gateway?: false | (() => Promise<unknown>);
   } = {},
 ): Promise<Inventory> {
   const projects = options.projects ?? [];
@@ -189,5 +265,13 @@ export async function scanInventory(
       await handle?.close();
     }
   }
-  return { scannedAt: new Date().toISOString(), servers, sources, truncated };
+  const { gateway, gatewayOk } = await collectGateway(options.gateway);
+  return {
+    scannedAt: new Date().toISOString(),
+    servers,
+    sources,
+    truncated,
+    gateway,
+    gatewayOk,
+  };
 }

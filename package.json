@@ -1,14 +1,14 @@
 {
-  "name": "bb-plugin-mcp-manager",
-  "version": "0.1.1",
+  "name": "bb-plugin-simpul",
+  "version": "1.0.0",
   "type": "module",
   "engines": {
     "bb": ">=0.43",
     "bbPluginSdk": ">=0.4.104"
   },
   "bb": {
-    "name": "MCP Manager",
-    "description": "Inspect MCP server configurations across coding harnesses.",
+    "name": "Simpul",
+    "description": "See every MCP connection across your coding harnesses and BB Global, spot drift, and manage them in one place.",
     "branding": {
       "icon": "./assets/mcp.svg"
     },
@@ -64,6 +64,29 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/sankalpaacharya/bb-mcp-manager.git"
+    "url": "git+https://github.com/TudeOrangBiasa/bb-plugin-simpul.git"
+  },
+  "description": "See every MCP connection across your coding harnesses and BB Global, spot drift, and manage them in one place.",
+  "keywords": [
+    "bb-plugin",
+    "bb",
+    "mcp",
+    "connections",
+    "harnesses",
+    "gateway",
+    "tools",
+    "inventory"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/TudeOrangBiasa/bb-plugin-simpul#readme",
+  "bugs": {
+    "url": "https://github.com/TudeOrangBiasa/bb-plugin-simpul/issues"
+  },
+  "bbMarketplace": {
+    "category": "agents-and-providers",
+    "screenshots": [
+      "./screenshots/inventory-light.png",
+      "./screenshots/inventory-dark.png"
+    ]
   }
 }

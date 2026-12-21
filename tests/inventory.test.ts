@@ -199,3 +199,50 @@ test("rejects relative project paths and observes cancellation", async () => {
     name: "AbortError",
   });
 });
+
+test("includes BB Global gateway without leaking header values", async () =>
+  fixture(async (home, put) => {
+    await put(".config/opencode/opencode.json", '{"mcp":{}}');
+    const result = await scanInventory({
+      home,
+      env: {},
+      projects: [],
+      gateway: async () => ({
+        connections: [
+          {
+            slug: "persona",
+            name: "Persona",
+            url: "http://203.0.113.10:8766/mcp",
+            enabled: true,
+            headerNames: ["Authorization"],
+          },
+          {
+            slug: "off",
+            name: "Off",
+            url: "https://example.com/x",
+            enabled: false,
+          },
+        ],
+      }),
+    });
+    assert.equal(result.gatewayOk, true);
+    assert.equal(result.gateway.length, 2);
+    assert.doesNotMatch(JSON.stringify(result.gateway), /Authorization/);
+    assert.equal(result.gateway[0].urlHost, "203.0.113.10");
+    assert.equal(result.gateway[1].enabled, false);
+  }));
+
+test("gateway failure is fail-soft", async () =>
+  fixture(async (home) => {
+    const result = await scanInventory({
+      home,
+      env: {},
+      projects: [],
+      gateway: async () => {
+        throw new Error("no bb here");
+      },
+    });
+    assert.equal(result.gatewayOk, false);
+    assert.deepEqual(result.gateway, []);
+    assert.equal(result.servers.length, 0);
+  }));
